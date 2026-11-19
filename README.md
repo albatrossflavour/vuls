@@ -26,7 +26,7 @@ On a clean agent, with no Hiera data:
 ## Requirements
 
 - Ubuntu 24.04 or 26.04, or AlmaLinux 9 or 10
-- Puppet 8 with PuppetDB
+- Puppet 8 or 9 with PuppetDB
 - About 20 GB of disk for the database and results, and memory for `memory_max`, 8 GB by default
 
 ## Getting started

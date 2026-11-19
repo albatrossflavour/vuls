@@ -6,7 +6,7 @@ Vuls logs in to every Linux node over SSH and downloads a database of about 10 G
 
 ## Before you start
 
-- Puppet 8 with PuppetDB. The scan list comes from PuppetDB, so without it nothing is scanned
+- Puppet 8 or 9 with PuppetDB. The scan list comes from PuppetDB, so without it nothing is scanned
 - eyaml, to encrypt the scan key in step 3
 
 ## Do it

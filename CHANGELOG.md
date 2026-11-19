@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Supports Puppet 9 and `puppetlabs-node_encrypt` 4.x, so `pe_status_check` stops reporting the module's dependency caps
+
 ## 0.1.1
 
 - The README links to the docs on GitHub, so they work on the Forge
