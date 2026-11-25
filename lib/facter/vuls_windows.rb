@@ -20,8 +20,11 @@ Facter.add(:vuls_windows) do
       Get-HotFix | ForEach-Object { Write-Output "HF=$($_.HotFixID)" }
     PS
 
+    # By full path: pe_patch runs `puppet facts upload` from an exec whose
+    # path holds only Unix directories, where a bare powershell.exe isn't found.
+    powershell = File.join(ENV.fetch('SystemRoot', 'C:\\Windows'), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe').tr('/', '\\')
     output = Facter::Core::Execution.execute(
-      %(powershell.exe -NoProfile -NonInteractive -Command "#{script}"),
+      %("#{powershell}" -NoProfile -NonInteractive -Command "#{script}"),
       on_fail: nil,
     )
     next nil if output.nil?

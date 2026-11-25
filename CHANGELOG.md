@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The `vuls_windows` fact calls PowerShell by its full path, so it no longer drops out of PuppetDB when pe_patch uploads facts from an exec whose path has no PowerShell in it
+
 ## 0.1.2
 
 - Supports Puppet 9 and `puppetlabs-node_encrypt` 4.x, so `pe_status_check` stops reporting the module's dependency caps
