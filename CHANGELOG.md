@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- With the schedule on, a node that joins the scan list is scanned on the scanner's next agent run instead of waiting for `scan_time`. Only the new nodes are scanned, and the run is filled from the last complete run before it is recorded complete. It queues behind a scheduled scan that is running. `vuls::scan_new_hosts: false` turns it off
+- With the schedule on, a node that joins the scan list is scanned on the scanner's next agent run instead of waiting for `scan_time`. Only the new nodes are scanned, and the run is filled from the last complete run before it is recorded complete. It queues behind a scheduled scan that is running, and a run skipped by `scan_condition` or one that fails is started again by a later agent run. `vuls::scan_new_hosts: false` turns it off
 - The `vuls_windows` fact calls PowerShell by its full path, so it no longer drops out of PuppetDB when pe_patch uploads facts from an exec whose path has no PowerShell in it
 
 ## 0.1.2

@@ -146,6 +146,7 @@ describe 'vuls' do
           is_expected.to contain_exec('vuls-new-hosts').with(
             command: '/usr/local/sbin/vuls-new-hosts detect',
             unless: '/usr/local/sbin/vuls-new-hosts check',
+            logoutput: true,
           ).that_requires('Systemd::Unit_file[vuls-scan-new.service]')
           new_unit = catalogue.resource('systemd::unit_file', 'vuls-scan-new.service')
           expect(new_unit[:ensure]).to eq('present')

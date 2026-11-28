@@ -152,8 +152,11 @@ certnames with those it recorded last time, and starts
 changes isn't new and one that leaves and comes back is. The run it makes
 is filled from the last complete run for every other host before it is
 recorded complete. It queues behind a scheduled scan that is running, and a
-scheduled scan queues behind it. The first run only records the list.
-Ignored while `scan_schedule_enabled` is false.
+scheduled scan queues behind it. A host stays queued until its scan works,
+so a run skipped by `scan_condition`, or one that fails, is started again
+by a later agent run, and a host is dropped to the schedule after three
+failures. The first run only records the list. Ignored while
+`scan_schedule_enabled` is false.
 
 Default value: `true`
 

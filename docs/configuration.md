@@ -23,9 +23,13 @@ vuls::scan_time: "Sun *-*-* 22:00:00"
 
 With the schedule on, a node that joins the scan list is scanned on the scanner's next agent run rather than at the next `scan_time`. Each run compares the configured certnames with the list it recorded last time, in `/var/lib/vuls/new-hosts-known.json`, and starts `vuls-scan-new.service` for any it hasn't seen. A node is known by its certname, so one whose address changes isn't new, and one that leaves the list and comes back is. The first run after turning this on only records the list.
 
-The new-host scan covers only the new nodes, then fills the rest of its run with each other node's result from the last complete run, hard linked, before recording it in `last-complete-run`. Each result keeps its own scan time, so nothing reads as more recent than it is. With no complete run yet, it scans nothing and leaves the nodes to the scheduled scan, as it does when its scan or report fails.
+An empty list from PuppetDB, of Linux or of Windows nodes, is taken as PuppetDB failing to answer, and leaves the recorded list as it was. Otherwise the next good answer would make every node new.
 
-It never runs alongside a scheduled scan. Started while one is running, it queues and runs once that finishes. A scheduled scan that starts while it is running waits for it. `scan_condition` applies to it as well.
+The new-host scan covers only the new nodes, then fills the rest of its run with the results of the nodes the last complete run covered, hard linked, before recording it in `last-complete-run`. Each result keeps its own scan time, so nothing reads as more recent than it is. A new node's own older result is never linked in, so one whose scan fails reads as unreachable, not as it was before it left. The configuration kept with the run lists only the nodes it covers, so a node that has never been scanned isn't reported as unreachable. With no complete run yet, it scans nothing, since the first scheduled scan covers every node.
+
+A node stays queued until its scan works. A run that fails is tried again on later agent runs, and after three failures the node is left to the scheduled scan.
+
+It never runs alongside a scheduled scan. Started while one is running, it queues and runs once that finishes. A scheduled scan that starts while it is running waits for it. `scan_condition` applies to it as well. When the condition skips it, as `greenbone-reconcile idle` does while openvas scans the same new node, the node stays queued and the first agent run after the condition clears starts it.
 
 To keep to the schedule alone:
 

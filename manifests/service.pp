@@ -33,7 +33,9 @@ class vuls::service {
   # used in its .scanned directory.
   #
   # With new-host scans on, a scheduled scan first waits out a new-host scan
-  # that is running, so the two never write results at once.
+  # that is running, so the two never write results at once. The wait counts
+  # against TimeoutStartSec, and the condition is evaluated before it, which is
+  # fine for a new-host scan of minutes.
   #
   # The timer is declared either way, so the service exists to run by hand.
   systemd::timer { 'vuls-scan.timer':
@@ -99,9 +101,10 @@ class vuls::service {
 
   if $new {
     exec { 'vuls-new-hosts':
-      command => '/usr/local/sbin/vuls-new-hosts detect',
-      unless  => '/usr/local/sbin/vuls-new-hosts check',
-      require => Systemd::Unit_file['vuls-scan-new.service'],
+      command   => '/usr/local/sbin/vuls-new-hosts detect',
+      unless    => '/usr/local/sbin/vuls-new-hosts check',
+      logoutput => true,
+      require   => Systemd::Unit_file['vuls-scan-new.service'],
     }
   } else {
     file { ["${var}/new-hosts-known.json", "${var}/new-hosts-queue.json"]:
