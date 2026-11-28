@@ -33,6 +33,16 @@
 #   Run the scan on `scan_time`. Off by default.
 # @param scan_time
 #   systemd OnCalendar for the scheduled scan.
+# @param scan_new_hosts
+#   With the schedule on, scan a node as soon as it joins the scan list rather
+#   than waiting for `scan_time`. Each agent run compares the configured
+#   certnames with those it recorded last time, and starts
+#   `vuls-scan-new.service` for any it hasn't seen, so a node whose address
+#   changes isn't new and one that leaves and comes back is. The run it makes
+#   is filled from the last complete run for every other host before it is
+#   recorded complete. It queues behind a scheduled scan that is running, and a
+#   scheduled scan queues behind it. The first run only records the list.
+#   Ignored while `scan_schedule_enabled` is false.
 # @param scan_condition
 #   A command run as root before each scan; the scan is skipped when it exits
 #   non-zero. For keeping out of another scanner's way.
@@ -59,6 +69,7 @@ class vuls (
   Array[String[1]]               $exclude_patterns      = [],
   Boolean                        $scan_schedule_enabled = false,
   String[1]                      $scan_time             = '*-*-* 02:15:00',
+  Boolean                        $scan_new_hosts        = true,
   Optional[String[1]]            $scan_condition        = undef,
   String[1]                      $memory_max            = '8G',
   Integer[1]                     $keep_days             = 3,

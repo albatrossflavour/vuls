@@ -19,6 +19,20 @@ vuls::scan_time: "Sun *-*-* 22:00:00"
 
 `scan_time` is a systemd `OnCalendar` value, daily at 02:15 by default.
 
+### New nodes are scanned straight away
+
+With the schedule on, a node that joins the scan list is scanned on the scanner's next agent run rather than at the next `scan_time`. Each run compares the configured certnames with the list it recorded last time, in `/var/lib/vuls/new-hosts-known.json`, and starts `vuls-scan-new.service` for any it hasn't seen. A node is known by its certname, so one whose address changes isn't new, and one that leaves the list and comes back is. The first run after turning this on only records the list.
+
+The new-host scan covers only the new nodes, then fills the rest of its run with each other node's result from the last complete run, hard linked, before recording it in `last-complete-run`. Each result keeps its own scan time, so nothing reads as more recent than it is. With no complete run yet, it scans nothing and leaves the nodes to the scheduled scan, as it does when its scan or report fails.
+
+It never runs alongside a scheduled scan. Started while one is running, it queues and runs once that finishes. A scheduled scan that starts while it is running waits for it. `scan_condition` applies to it as well.
+
+To keep to the schedule alone:
+
+```yaml
+vuls::scan_new_hosts: false
+```
+
 ## Credentials
 
 Vuls logs in to Linux nodes over SSH as `vuls::scan_login`, `vulsscan` by default. That isn't `vuls`, the scanner's own service account, so the scanner can be scanned too. Make a key without a passphrase, since the module has no passphrase setting:

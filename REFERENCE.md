@@ -70,6 +70,7 @@ The following parameters are available in the `vuls` class:
 * [`exclude_patterns`](#-vuls--exclude_patterns)
 * [`scan_schedule_enabled`](#-vuls--scan_schedule_enabled)
 * [`scan_time`](#-vuls--scan_time)
+* [`scan_new_hosts`](#-vuls--scan_new_hosts)
 * [`scan_condition`](#-vuls--scan_condition)
 * [`memory_max`](#-vuls--memory_max)
 * [`keep_days`](#-vuls--keep_days)
@@ -94,9 +95,10 @@ Default value: `'31fc4660f3266916f8d4fb30c2c4a5477a912f0178573853f4ce19dd2a1f91f
 
 Data type: `String[1]`
 
-The account Vuls logs in to Linux nodes as.
+The account Vuls logs in to Linux nodes as. Not `vuls`, the scanner's own
+service account, so `vuls::target` can go on the scanner too.
 
-Default value: `'vuls'`
+Default value: `'vulsscan'`
 
 ##### <a name="-vuls--scan_ssh_private_key"></a>`scan_ssh_private_key`
 
@@ -138,6 +140,22 @@ Data type: `String[1]`
 systemd OnCalendar for the scheduled scan.
 
 Default value: `'*-*-* 02:15:00'`
+
+##### <a name="-vuls--scan_new_hosts"></a>`scan_new_hosts`
+
+Data type: `Boolean`
+
+With the schedule on, scan a node as soon as it joins the scan list rather
+than waiting for `scan_time`. Each agent run compares the configured
+certnames with those it recorded last time, and starts
+`vuls-scan-new.service` for any it hasn't seen, so a node whose address
+changes isn't new and one that leaves and comes back is. The run it makes
+is filled from the last complete run for every other host before it is
+recorded complete. It queues behind a scheduled scan that is running, and a
+scheduled scan queues behind it. The first run only records the list.
+Ignored while `scan_schedule_enabled` is false.
+
+Default value: `true`
 
 ##### <a name="-vuls--scan_condition"></a>`scan_condition`
 
@@ -213,7 +231,7 @@ Default value: `undef`
 
 Data type: `Optional[String[1]]`
 
-The account name. Defaults to `vuls::scan_login`, then `vuls`.
+The account name. Defaults to `vuls::scan_login`, then `vulsscan`.
 
 Default value: `undef`
 

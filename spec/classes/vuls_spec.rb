@@ -113,6 +113,15 @@ describe 'vuls' do
 
         it { is_expected.to contain_file('/usr/local/sbin/vuls-mark-complete').with(mode: '0755', source: 'puppet:///modules/vuls/vuls-mark-complete') }
         it { is_expected.to contain_file('/usr/local/sbin/vuls-windows-collect').with(mode: '0755', source: 'puppet:///modules/vuls/vuls-windows-collect.py') }
+        it { is_expected.to contain_file('/usr/local/sbin/vuls-new-hosts').with(mode: '0755', source: 'puppet:///modules/vuls/vuls-new-hosts.py') }
+
+        it 'scans no new hosts while the schedule is off' do
+          is_expected.to contain_systemd__unit_file('vuls-scan-new.service').with_ensure('absent')
+          is_expected.not_to contain_exec('vuls-new-hosts')
+          is_expected.to contain_file('/var/lib/vuls/new-hosts-known.json').with_ensure('absent')
+          is_expected.to contain_file('/var/lib/vuls/new-hosts-queue.json').with_ensure('absent')
+          expect(unit).not_to include('ExecStartPre')
+        end
       end
 
       context 'with a key, a login, schedules, and a condition' do
@@ -132,6 +141,31 @@ describe 'vuls' do
         it { is_expected.to contain_file('/etc/vuls/scan_key').with(ensure: 'file', mode: '0640', group: 'vuls').with_content(%r{\A-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----\n\z}) }
         it { expect(unit).to include('ExecCondition=+/usr/local/sbin/busy-check idle') }
         it { expect(toml).to include('user = "openvas"') }
+
+        it 'scans a node new to the list straight away, queued behind a running scheduled scan' do
+          is_expected.to contain_exec('vuls-new-hosts').with(
+            command: '/usr/local/sbin/vuls-new-hosts detect',
+            unless: '/usr/local/sbin/vuls-new-hosts check',
+          ).that_requires('Systemd::Unit_file[vuls-scan-new.service]')
+          new_unit = catalogue.resource('systemd::unit_file', 'vuls-scan-new.service')
+          expect(new_unit[:ensure]).to eq('present')
+          expect(new_unit[:content]).to include("After=network-online.target vuls-scan.service\n")
+          expect(new_unit[:content]).to include("User=vuls\n")
+          expect(new_unit[:content]).to include("ExecCondition=+/usr/local/sbin/busy-check idle\nExecStart=/usr/local/sbin/vuls-new-hosts scan\n")
+        end
+
+        it 'makes a scheduled scan wait out a new-host scan' do
+          expect(unit).to include("ExecCondition=+/usr/local/sbin/busy-check idle\nExecStartPre=/usr/local/sbin/vuls-new-hosts wait\nExecStart=-/usr/local/bin/vuls scan")
+        end
+
+        context 'with new-host scans off' do
+          let(:params) { super().merge('scan_new_hosts' => false) }
+
+          it { is_expected.to contain_systemd__unit_file('vuls-scan-new.service').with_ensure('absent') }
+          it { is_expected.not_to contain_exec('vuls-new-hosts') }
+          it { is_expected.to contain_file('/var/lib/vuls/new-hosts-known.json').with_ensure('absent') }
+          it { expect(unit).not_to include('ExecStartPre') }
+        end
 
         it 'drops excluded certnames and patterns' do
           expect(toml).not_to include('a.example.com')

@@ -69,4 +69,12 @@ class vuls::install {
     mode   => '0755',
     source => 'puppet:///modules/vuls/vuls-mark-complete',
   }
+
+  file { '/usr/local/sbin/vuls-new-hosts':
+    ensure => file,
+    owner  => 'root',
+    group  => 'root',
+    mode   => '0755',
+    source => 'puppet:///modules/vuls/vuls-new-hosts.py',
+  }
 }
