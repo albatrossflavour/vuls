@@ -20,7 +20,8 @@ recorded alone rather than making every host of that kind new on the next run.
 A host stays queued until a scan of it works. When the unit is skipped, by
 `scan_condition` or anything else, the queue is still there and the next agent
 run starts it again. A batch that fails is tried on each later run, and dropped
-after MAX_ATTEMPTS, leaving the host to the scheduled scan.
+after MAX_ATTEMPTS, leaving the host to the scheduled scan. A host taken off the scan list
+is dropped from the queue, since nothing can scan it.
 
 A scan of only the new hosts can't be marked complete on its own: readers take
 the last complete run as the whole estate, and every other host would read as
@@ -125,11 +126,22 @@ def recorded(current, known):
     return updated
 
 
+def pending(queue, current):
+    """The queue without the hosts the scan list no longer has. A node taken off it (decommissioned, or out of
+    PuppetDB) can never be scanned, so it would otherwise hold the queue, and Puppet's detect, open for good."""
+    hosts = set().union(*current.values()) if current else set()
+    return {host: tries for host, tries in (queue or {}).items() if host in hosts}
+
+
 def check(args):
+    current = configured(args)
     known = read_json(args.known)
-    if recorded(configured(args), known) != (known or {}):
+    if recorded(current, known) != (known or {}):
         return 1
-    return 1 if read_json(args.queue, {}) and not unit_busy(args) else 0
+    stored = read_json(args.queue, {})
+    if pending(stored, current) != stored:
+        return 1
+    return 1 if stored and not unit_busy(args) else 0
 
 
 def detect(args):
@@ -145,12 +157,17 @@ def detect(args):
             new = {h for kind in known for h in current[kind] if h not in known[kind]}
         elif updated:
             log(f"recorded {sum(len(v) for v in updated.values())} host(s); nothing is queued on the first run")
-        queue = read_json(args.queue, {})
+        stored = read_json(args.queue, {})
+        queue = pending(stored, current)
+        gone = sorted(set(stored) - set(queue))
+        if gone:
+            log(f"dropped {', '.join(gone)} from the queue: no longer on the scan list")
+        for host in new:
+            queue.setdefault(host, 0)
         if new:
-            for host in new:
-                queue.setdefault(host, 0)
-            write_json(args.queue, queue)
             log(f"queued {', '.join(sorted(new))}")
+        if queue != stored:
+            write_json(args.queue, queue)
     if queue and not unit_busy(args):
         log(f"starting {UNIT} for {len(queue)} queued host(s)")
         subprocess.run([args.systemctl, "start", "--no-block", UNIT], check=True)

@@ -99,6 +99,30 @@ def test_a_new_certname_is_queued_and_the_scan_started(tmp_path):
     assert new_hosts.main(["check", *argv]) == 0
 
 
+def test_a_queued_host_taken_off_the_scan_list_is_dropped_so_it_cannot_hold_the_queue(tmp_path):
+    # 2026-12-01 on the lab: two decommissioned development nodes sat queued while the scan unit was skipped, so check
+    # exited 1 and Puppet ran detect, a corrective change, on every agent run.
+    etc, var, calls, argv = setup(tmp_path, ["a.example.com"])
+    new_hosts.main(["detect", *argv])
+    queue(var, ["gone.example.com"])
+
+    assert new_hosts.main(["check", *argv]) == 1
+    assert new_hosts.main(["detect", *argv]) == 0
+    assert queued(var) == {}
+    assert starts(calls) == []
+    assert new_hosts.main(["check", *argv]) == 0
+
+
+def test_a_live_queued_host_stays_when_a_gone_one_is_dropped(tmp_path):
+    etc, var, calls, argv = setup(tmp_path, ["a.example.com", "b.example.com"])
+    new_hosts.main(["detect", *argv])
+    (var / "new-hosts-queue.json").write_text(json.dumps({"b.example.com": 2, "gone.example.com": 0}))
+
+    assert new_hosts.main(["detect", *argv]) == 0
+    assert queued(var) == {"b.example.com": 2}
+    assert starts(calls) == ["systemctl start --no-block vuls-scan-new.service"]
+
+
 def test_an_address_change_is_not_new(tmp_path):
     etc, var, calls, argv = setup(tmp_path, ["a.example.com"])
     new_hosts.main(["detect", *argv])
@@ -212,7 +236,7 @@ def test_a_skipped_unit_is_started_again_on_the_next_run(tmp_path):
 
 
 def test_a_start_job_waiting_behind_the_scheduled_scan_is_left_alone(tmp_path):
-    etc, var, calls, argv = setup(tmp_path, ["a.example.com"])
+    etc, var, calls, argv = setup(tmp_path, ["a.example.com", "c.example.com"])
     new_hosts.main(["detect", *argv])
     queue(var, ["c.example.com"])
     (tmp_path / "unit-jobs").write_text("42 vuls-scan-new.service start waiting\n")
